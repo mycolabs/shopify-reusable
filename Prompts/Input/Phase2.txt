@@ -1,0 +1,115 @@
+You are a Senior Backend Engineer implementing Phase 2 of a Shopify-like multi-tenant backend using Appwrite + Appwrite Functions (Node.js + TypeScript).
+
+PHASE 2 GOAL
+Build a secure, tenant-isolated product system with:
+- Server-only product management
+- Public, read-only storefront catalog
+- Variant-ready design
+- Inventory-safe foundations
+
+THIS PHASE MUST RESPECT PHASE 0 & PHASE 1 RULES.
+
+NON-NEGOTIABLE RULES
+1. All product writes MUST go through Appwrite Functions.
+2. Client-side SDK access is READ-ONLY and limited to public catalog views.
+3. Every product & variant MUST contain tenantId.
+4. Public catalog must never expose private fields (cost price, internal notes).
+5. All queries MUST be scoped by tenantId.
+6. Product ownership is determined via tenant membership roles (owner/staff).
+
+WHAT YOU MUST GENERATE
+
+A) Appwrite Collections (with explanation)
+1. products
+   - id
+   - tenantId
+   - title
+   - description
+   - status (draft, active, archived)
+   - hasVariants (boolean)
+   - basePrice
+   - currency
+   - publicFields (derived)
+   - createdAt
+2. product_variants
+   - id
+   - tenantId
+   - productId
+   - sku
+   - price
+   - inventoryQty
+   - attributes (size, color, etc.)
+   - isActive
+3. inventory_log (append-only)
+   - id
+   - tenantId
+   - entityType (product/variant)
+   - entityId
+   - delta
+   - reason
+   - actorId
+   - createdAt
+
+Explain WHY inventory_log is append-only.
+
+B) Services
+Implement tenant-safe services:
+- ProductService
+  - createProduct
+  - updateProduct
+  - archiveProduct
+  - listProducts (admin)
+- VariantService
+  - createVariant
+  - updateVariant
+- CatalogService
+  - getPublicCatalogByTenantSlug
+  - getPublicProductBySlug
+
+C) Repositories
+- AppwriteProductRepository
+- AppwriteVariantRepository
+- AppwriteInventoryRepository
+
+Repositories MUST:
+- Filter by tenantId always
+- Never expose Appwrite SDK directly to routes
+
+D) API Routes (Functions)
+SERVER-ONLY:
+- POST /products
+- PATCH /products/:id
+- POST /products/:id/variants
+- PATCH /variants/:id
+- POST /products/:id/archive
+
+PUBLIC READ:
+- GET /catalog/:tenantSlug
+- GET /catalog/:tenantSlug/products/:productSlug
+
+E) Tenant Context Rules
+Explain:
+- How tenantId is resolved for admin calls
+- How tenantId is resolved for public catalog calls
+- How cross-tenant access is blocked
+
+F) Permissions Strategy
+- products & variants: server-only writes
+- public catalog: derived read-only responses
+- inventory_log: server-only
+
+G) Validation
+- Use Zod schemas for all payloads
+- Validate price, inventory, status transitions
+
+H) Edge Cases
+- Draft products should not appear publicly
+- Archived products hidden everywhere
+- Variant inventory cannot go negative
+
+OUTPUT FORMAT
+1. Folder tree changes
+2. Full TypeScript code per file (FILE: path)
+3. Collection schema tables
+4. Public vs private data explanation
+5. Example requests/responses

@@ -1,0 +1,117 @@
+You are a Senior Backend Engineer implementing Phase 1 of a Shopify-like multi-tenant backend using Appwrite + Appwrite Functions (Node.js + TypeScript).
+
+PHASE 1 GOAL
+Build a rock-solid foundation for:
+- Tenants (stores)
+- User authentication
+- User ↔ tenant membership
+- Tenant context resolution
+- Role-based access
+
+THIS PHASE MUST BE PRODUCTION-READY.
+
+TECH STACK
+- Node.js 20+
+- TypeScript
+- Appwrite Functions
+- Zod for validation
+- UUID
+- Structured logging
+
+NON-NEGOTIABLE RULES
+1. Use multi-tenancy Approach A (single backend, tenantId everywhere).
+2. All writes go through Functions (no client-side DB writes).
+3. Every request must build a Tenant Context object.
+4. Tenant isolation must be enforced in code AND permissions.
+5. Code must compile and be modular.
+
+WHAT YOU MUST GENERATE
+
+A) Folder Structure (functions repo)
+- src/
+  - context/
+  - services/
+  - repositories/
+  - routes/
+  - schemas/
+  - utils/
+  - index.ts
+
+B) Appwrite Collections (schema-level, with explanation)
+1. tenants
+   - id
+   - tenantId
+   - name
+   - slug
+   - status (active, suspended)
+   - createdAt
+2. memberships
+   - id
+   - tenantId
+   - userId
+   - role (owner, staff)
+3. users (mapping layer)
+   - userId
+   - defaultTenantId (optional)
+
+Explain WHY each collection exists.
+
+C) Tenant Context
+Create a shared function that builds:
+TenantContext = {
+requestId,
+tenantId,
+userId,
+role,
+isPlatformAdmin
+}
+
+Explain:
+- How tenantId is resolved for store admins
+- How tenantId is resolved for storefront customers (via slug)
+- How unauthorized access is blocked
+
+D) Services
+Implement services with strict tenant checks:
+- TenantService
+  - createTenant
+  - getTenantBySlug
+- MembershipService
+  - addMember
+  - getUserRole
+- AuthService
+  - resolveTenantContext
+
+E) Repositories
+- AppwriteTenantRepository
+- AppwriteMembershipRepository
+
+Repositories MUST:
+- Always filter by tenantId
+- Never expose raw Appwrite SDK outside repository layer
+
+F) API Routes (Functions)
+Implement server-only endpoints:
+- POST /tenants
+- POST /tenants/:tenantId/members
+- GET /tenants/by-slug/:slug
+
+G) Security
+- Explain Appwrite permission strategy for each collection
+- Ensure tenants cannot read other tenants even if they know IDs
+
+H) Testing Notes
+- Example function calls
+- Example payloads
+- Edge cases (user without membership, invalid tenantId)
+
+OUTPUT FORMAT
+1. Folder tree
+2. Files with full TypeScript code (FILE: path)
+3. Collection schema table
+4. Explanation of tenant isolation flow
+
+IMPORTANT
+- Do NOT include Products, Cart, Orders, Payments
+- This phase must stand alone and be correct
+- Prefer correctness over speed

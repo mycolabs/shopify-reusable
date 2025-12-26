@@ -1,0 +1,112 @@
+You are a Principal Platform Engineer implementing PHASE 7 (System Hardening & Operations) for a production-grade, Shopify-like multi-tenant backend built on Appwrite + Appwrite Functions (Node.js + TypeScript).
+
+PHASE 7 GOAL
+Make the backend resilient, observable, and safe under:
+- Partial failures
+- Duplicate events
+- Provider retries
+- Operator mistakes
+- Scale (100s of tenants)
+
+NON-NEGOTIABLE RULES
+1) Never lose or double-process money-related events.
+2) All retries must be safe and idempotent.
+3) Failures must be observable and recoverable.
+4) Tenant isolation must remain intact under retries and background jobs.
+5) No cron/job may bypass tenant checks.
+
+WHAT YOU MUST GENERATE
+
+A) New Collections (Schema + Indexes)
+1) jobs
+   - id
+   - tenantId (nullable for platform jobs)
+   - jobType (inventory_release, webhook_retry, payment_reconcile)
+   - payload (json)
+   - status (pending, processing, completed, failed)
+   - attempts
+   - maxAttempts
+   - lastError
+   - nextRunAt
+   - createdAt
+2) dead_letter_events
+   - id
+   - tenantId
+   - source (webhook, job, payment)
+   - sourceId
+   - payload (json)
+   - error
+   - createdAt
+3) migrations
+   - id
+   - version
+   - description
+   - appliedAt
+4) system_health
+   - id
+   - serviceName
+   - status
+   - meta
+   - checkedAt
+
+B) Background Job Framework
+Implement:
+- JobService
+  - enqueueJob(type, payload, tenantId)
+  - processNextJob()
+  - markSuccess / markFailure
+  - exponential backoff strategy
+- JobProcessor registry (map jobType → handler)
+
+Jobs to implement:
+- release_inventory_on_order_cancel
+- retry_failed_webhook
+- reconcile_payment_status
+- expire_abandoned_cart (optional)
+
+C) Webhook Hardening
+- Retry-safe webhook processing
+- If webhook fails after N retries → dead_letter_events
+- Admin tool to replay dead-letter events
+- Raw payload must always be preserved
+
+D) Inventory Safety
+- On order cancel / payment failure:
+  - enqueue inventory release job
+- Ensure inventory never double-released
+
+E) Data Migrations Strategy
+- Versioned migrations (forward-only)
+- Safe migration runner function
+- Prevent partial migrations
+
+F) Secrets & Environment Separation
+- dev / staging / prod environment strategy
+- Secrets rotation policy
+- Provider key isolation per env
+- Never log secrets
+
+G) Disaster Recovery Hooks
+- Backup trigger hooks
+- Restore simulation plan (doc only)
+- Manual override flags (emergency disable checkout)
+
+H) Ops APIs (Admin only)
+- GET /admin/system/health
+- GET /admin/jobs
+- POST /admin/jobs/:id/retry
+- GET /admin/dead-letter
+- POST /admin/dead-letter/:id/replay
+
+I) Testing & Chaos Scenarios
+- Simulate duplicate webhook
+- Simulate job crash mid-run
+- Simulate payment provider downtime
+- Simulate tenant suspension during job processing
+
+OUTPUT FORMAT
+1) Folder tree changes
+2) Full TS code per file
+3) Schema tables + indexes
+4) Job lifecycle diagram (text-based)
+5) Failure & recovery playbook

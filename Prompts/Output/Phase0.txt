@@ -1,0 +1,20 @@
+Drafting the architecture specification document.
+ARCHITECTURE.md
++982
+-1
+# Multi-Tenant SaaS Backend Architecture Specification## Shopify-like Platform using Appwrite BaaS + Functions**Version:** 1.0  **Date:** 2024  **Status:** Architecture Design Phase
+Created the architecture specification document. It covers:
+Why Approach A — Single backend/project rationale
+High-level architecture — Text-based diagram of frontend, Appwrite, Functions, and external services
+Tenant Context — Structure and resolution for admin, staff, customer, and platform admin
+Core domains — Tenants, Auth & Memberships, Products, Cart, Orders, Payments, Admin & Plans
+Security model — Private vs public collections, document-level permissions, query filtering rules
+Function rules — Naming conventions, folder structure, required server-side logic
+Data rules — tenantId requirements, query filtering, no ID-only queries
+"Never do" list — Security, data integrity, business logic, and operational violations
+The document follows an internal architecture spec format with clear rules and rationale. It emphasizes:
+Security-first: Tenant isolation as a security boundary
+Server-side enforcement: All writes and sensitive reads through Functions
+Defense in depth: Application logic + database-level permissions
+Scalability: Designed to support 100+ stores efficiently
+Ready for review. Next steps would be detailed schemas and implementation, but this document establishes the architectural foundation.

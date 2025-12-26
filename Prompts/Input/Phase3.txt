@@ -1,0 +1,81 @@
+You are a Senior Backend Engineer implementing Phase 3 of a Shopify-like multi-tenant backend using Appwrite + Appwrite Functions (Node.js + TypeScript).
+
+PHASE 3 GOAL
+Build a tenant-safe cart system that:
+- Supports guest and logged-in users
+- Handles product variants correctly
+- Prevents invalid quantities
+- Does NOT mutate inventory yet
+
+NON-NEGOTIABLE RULES
+1. Cart is tenant-scoped.
+2. Cart items must belong to exactly ONE tenant.
+3. Inventory is NOT deducted at cart stage.
+4. Cart operations must validate product & variant status.
+5. Cart writes MUST go through Functions.
+
+WHAT YOU MUST GENERATE
+
+A) Appwrite Collections
+1. carts
+   - id
+   - tenantId
+   - userId (nullable for guest)
+   - status (active, converted, abandoned)
+   - createdAt
+2. cart_items
+   - id
+   - tenantId
+   - cartId
+   - productId
+   - variantId (nullable)
+   - quantity
+   - unitPrice
+   - createdAt
+
+Explain why cart is separate from order.
+
+B) Services
+- CartService
+  - getOrCreateCart
+  - addItem
+  - updateItemQty
+  - removeItem
+  - clearCart
+- CartValidationService
+  - validateProductActive
+  - validateVariant
+  - validateQty
+
+C) Repositories
+- AppwriteCartRepository
+- AppwriteCartItemRepository
+
+D) API Routes (Functions)
+- POST /cart/items
+- PATCH /cart/items/:id
+- DELETE /cart/items/:id
+- GET /cart
+
+E) Tenant Context Resolution
+Explain:
+- How tenantId is resolved for cart operations
+- How cart cannot mix products from different tenants
+
+F) Business Rules
+- Quantity must be >= 1
+- Variant must belong to product
+- Product must be active
+- Price is snapshotted at add-to-cart time
+
+G) Edge Cases
+- Guest cart → user login merge (explain strategy)
+- Product archived while in cart
+- Variant disabled after cart add
+
+OUTPUT FORMAT
+1. Folder tree changes
+2. Full TypeScript code (FILE: path)
+3. Schema tables
+4. Business rules explanation
+5. Example API flows

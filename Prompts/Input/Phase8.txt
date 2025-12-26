@@ -1,0 +1,95 @@
+You are a Senior Data & Platform Engineer implementing PHASE 8 (Analytics & Platform Intelligence) for a multi-tenant Shopify-like backend built on Appwrite + Appwrite Functions.
+
+PHASE 8 GOAL
+Implement analytics that:
+- Are tenant-isolated by default
+- Provide platform-wide insights for admins
+- Are computed safely (no heavy joins on hot paths)
+- Can be exported to BI tools later
+
+NON-NEGOTIABLE RULES
+1) No tenant can see another tenant’s analytics.
+2) Analytics writes must be append-only or derived.
+3) Heavy aggregation must NOT block core commerce flows.
+4) Platform analytics must not impact tenant performance.
+
+WHAT YOU MUST GENERATE
+
+A) Analytics Collections
+1) tenant_daily_metrics
+   - id
+   - tenantId
+   - dateKey (YYYY-MM-DD)
+   - ordersCount
+   - revenue
+   - refunds
+   - newCustomers
+   - updatedAt
+2) tenant_product_metrics
+   - id
+   - tenantId
+   - productId
+   - dateKey
+   - views
+   - addToCart
+   - purchases
+3) platform_daily_metrics
+   - id
+   - dateKey
+   - totalTenants
+   - activeTenants
+   - totalOrders
+   - totalRevenue
+4) event_stream (optional)
+   - id
+   - tenantId
+   - eventType
+   - entityType
+   - entityId
+   - meta
+   - createdAt
+
+B) Analytics Services
+- AnalyticsIngestService
+  - recordEvent(eventType, tenantId, meta)
+- TenantAnalyticsService
+  - getDailyMetrics(tenantId)
+  - getTopProducts(tenantId)
+- PlatformAnalyticsService
+  - getPlatformMetrics()
+  - getMRR()
+  - getChurnRate()
+
+C) Ingestion Strategy
+- Events emitted from:
+  - order paid
+  - order refunded
+  - product viewed
+  - add to cart
+- Events written async (non-blocking)
+- Aggregation via background jobs (Phase 7)
+
+D) APIs
+TENANT:
+- GET /analytics/overview
+- GET /analytics/products
+ADMIN:
+- GET /admin/analytics/platform
+- GET /admin/analytics/tenants
+
+E) Export & BI Readiness
+- CSV export endpoints
+- Time-range filters
+- Read-only access tokens for BI tools
+
+F) Testing
+- Verify tenant isolation
+- Verify daily rollups
+- Verify late event handling (events arriving late)
+
+OUTPUT FORMAT
+1) Folder tree changes
+2) Schema tables + indexes
+3) Full TS code per service
+4) Analytics flow diagram (text-based)
+5) Sample dashboard queries

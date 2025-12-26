@@ -1,0 +1,169 @@
+You are a Principal Backend Engineer implementing PHASE 6 (Admin + Plans + Limits + Rate limiting + Audit hardening) for a Shopify-like multi-tenant backend built on Appwrite + Appwrite Functions (Node.js + TypeScript).
+
+CONTEXT
+Phases 0–5 already exist:
+- Tenants + memberships + tenant context
+- Products + variants + public catalog
+- Cart
+- Orders + checkout (idempotent) + order state machine
+- Payments + provider abstraction + signature-verified idempotent webhooks
+Now Phase 6 must make the system "sellable" and safe to operate at scale.
+
+PHASE 6 GOAL
+Deliver a production-grade operations layer:
+1) Platform Admin (super-admin) controls tenants and plans.
+2) Per-tenant plan limits and feature flags enforced server-side.
+3) Rate limiting per tenant/user.
+4) Comprehensive auditing & observability.
+5) Safe tenant lifecycle: suspend/disable, reactivate, data export hooks.
+6) Basic analytics counters (per-tenant) without cross-tenant data leakage.
+
+NON-NEGOTIABLE RULES
+1) Multi-tenancy Approach A remains: tenantId in every doc and every query scoped by tenantId.
+2) Plan limits MUST be enforced ONLY in server Functions (never trust client).
+3) Rate limiting MUST be enforced in Functions.
+4) Audit log MUST be append-only and written for every critical action.
+5) Admin routes require platform_admin role and must be tenant-safe (admin sees all, tenants see only theirs).
+6) Do NOT break previous phases’ contracts. Only extend.
+
+WHAT YOU MUST GENERATE
+
+A) Appwrite Collections (Schema + Indexes + Rationale)
+1) plans
+   - id
+   - code (free, starter, growth, pro)
+   - name
+   - limits (json)  // e.g. maxProducts, maxOrdersPerDay, maxStorageMB, maxStaff
+   - features (json) // feature flags e.g. enableCOD, enableWhatsApp, enableDiscounts
+   - createdAt
+2) tenant_plans
+   - id
+   - tenantId
+   - planCode
+   - status (active, past_due, suspended)
+   - startedAt
+   - renewAt
+   - metadata (json)
+   - updatedAt
+3) usage_counters (rolling counters for limits)
+   - id
+   - tenantId
+   - dateKey (YYYY-MM-DD) or periodKey
+   - ordersCreated
+   - productsActive
+   - storageUsedMB (optional)
+   - updatedAt
+4) feature_overrides (optional)
+   - id
+   - tenantId
+   - overrides (json) // merges into plan.features
+5) admin_actions (append-only admin audit)
+   - id
+   - actorId
+   - actionType (set_plan, suspend_tenant, reactivate_tenant, refund_override)
+   - tenantId (nullable for global)
+   - meta (json)
+   - createdAt
+6) rate_limit_buckets (if no Redis)
+   - id
+   - scope (tenant|user|ip)
+   - scopeId
+   - windowKey (e.g. minute bucket)
+   - count
+   - resetAt
+
+B) Permission Strategy
+- plans: platform_admin read/write; tenants read-only (optional)
+- tenant_plans, usage_counters, feature_overrides: server-only writes
+- admin_actions: server-only writes; platform_admin read
+- rate_limit_buckets: server-only
+
+C) Core Services (Implement in TS)
+1) PlanService
+   - getTenantPlan(tenantId)
+   - getEffectiveFeatures(tenantId) // plan.features merged with overrides
+   - enforceLimit(tenantId, limitName, amountToAdd)
+   - setTenantPlan(tenantId, planCode) [admin]
+2) UsageService
+   - incrementCounter(tenantId, counterName, value, periodKey)
+   - recomputeActiveProducts(tenantId) (optional)
+3) RateLimitService
+   - checkAndIncrement({ tenantId, userId, ip, routeKey })
+   - configurable limits per plan (higher plans get higher rate)
+   - if Redis is available, implement Redis adapter; otherwise implement Appwrite bucket fallback
+4) TenantLifecycleService
+   - suspendTenant(tenantId, reason)
+   - reactivateTenant(tenantId)
+   - ensureTenantActive(tenantId) // called by all sensitive routes
+5) AuditService
+   - writeAuditEvent({ tenantId, actorId, action, entityType, entityId, before, after, meta })
+   - correlationId + requestId always included
+   - ensure append-only
+6) FeatureGateService
+   - requireFeature(tenantId, featureFlagName) throws if disabled
+
+D) Integrate Enforcement into Existing Flows
+You MUST update/extend previous phase routes to enforce:
+- ensureTenantActive before any write
+- enforceLimit checks:
+  - product creation: maxProductsActive
+  - staff invites: maxStaff
+  - checkout/order creation: maxOrdersPerDay
+- feature gates:
+  - COD enabled/disabled
+  - refunds enabled/disabled
+  - discounts enabled/disabled (if exists)
+- rate limiting on:
+  - checkout
+  - payment session creation
+  - webhook endpoint (separate IP-based limit)
+  - product create/update
+Add these checks in a central middleware or helper so it’s consistent.
+
+E) Admin APIs (Functions / Routes)
+PLATFORM ADMIN ONLY:
+- GET /admin/tenants
+- GET /admin/tenants/:tenantId
+- POST /admin/tenants/:tenantId/suspend
+- POST /admin/tenants/:tenantId/reactivate
+- POST /admin/tenants/:tenantId/plan
+- GET /admin/plans
+- POST /admin/plans (optional if you want dynamic plans)
+- GET /admin/audit (filter by tenantId, date)
+
+TENANT STAFF (OWNER ONLY):
+- GET /billing/plan
+- GET /billing/usage
+- GET /billing/features
+
+F) Observability & Error Standard
+- Standard error shape:
+  { error: { code, message, details, requestId } }
+- Logging must include:
+  requestId, correlationId, tenantId, userId, routeKey, durationMs
+- Add safe redaction (no secrets, no card/payment raw secrets)
+
+G) Testing / Verification Plan
+- Tenant suspended: any write fails with TENANT_SUSPENDED
+- Plan maxProducts reached: product create fails with LIMIT_EXCEEDED
+- Rate limit hit: returns 429 with retry-after
+- Admin actions produce audit records
+- Feature gate blocks COD/refund when disabled
+- Usage counters increment correctly per day
+- Cross-tenant access still impossible
+
+OUTPUT FORMAT (VERY IMPORTANT)
+1) Show folder tree changes
+2) Provide full code for each new/modified file with:
+   FILE: path/to/file.ts
+   <code>
+3) Provide schema tables (collections, fields, indexes, permissions)
+4) Provide route docs (endpoint, auth role, request/response)
+5) Provide a step-by-step test checklist with example payloads
+
+START NOW
+First generate:
+1) New collections schema + indexes + permission plan
+2) Folder structure updates
+3) Shared middleware helpers: ensureTenantActive, rateLimit, enforcePlanLimit, featureGate, audit wrapper
+Then implement services, then routes, then integrations into existing flows.

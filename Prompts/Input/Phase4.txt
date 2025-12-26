@@ -1,0 +1,138 @@
+You are a Senior Backend Engineer implementing Phase 4 of a Shopify-like multi-tenant backend using Appwrite + Appwrite Functions (Node.js + TypeScript).
+
+PHASE 4 GOAL
+Implement a production-grade Orders + Checkout orchestration layer that:
+- Converts cart into an order safely
+- Uses a strict order state machine
+- Snapshots prices at checkout
+- Performs inventory protection (reserve or deduct strategy)
+- Is tenant-isolated and role-aware (customer vs staff)
+
+NON-NEGOTIABLE RULES
+1) All checkout/order mutations MUST run in Functions.
+2) Every order/order_item/payment_intent MUST include tenantId.
+3) Orders must be idempotent: repeated checkout calls must not create duplicate orders.
+4) State transitions must be validated and auditable.
+5) Inventory cannot go negative. Must use atomic strategy (optimistic concurrency or lock).
+6) Customer can ONLY read their own orders (by userId) + tenantId.
+7) Staff can read/manage tenant orders only.
+
+WHAT YOU MUST GENERATE
+
+A) Appwrite Collections (schema + indexes + rationale)
+1. orders
+   - id
+   - tenantId
+   - orderNumber (human readable)
+   - userId (customer)
+   - status (enum)
+   - currency
+   - subtotal
+   - tax
+   - shippingFee
+   - discountTotal
+   - grandTotal
+   - paymentStatus (unpaid, pending, paid, failed, refunded)
+   - fulfillmentStatus (unfulfilled, partial, fulfilled, cancelled)
+   - shippingAddress (json)
+   - billingAddress (json)
+   - createdAt
+2. order_items
+   - id
+   - tenantId
+   - orderId
+   - productId
+   - variantId (nullable)
+   - titleSnapshot
+   - skuSnapshot
+   - unitPriceSnapshot
+   - quantity
+   - lineTotal
+3. order_events (append-only audit for order)
+   - id
+   - tenantId
+   - orderId
+   - eventType
+   - fromStatus
+   - toStatus
+   - actorId
+   - meta (json)
+   - createdAt
+4. payment_intents (provider-agnostic placeholder)
+   - id
+   - tenantId
+   - orderId
+   - provider (nullable in Phase 4)
+   - amount
+   - currency
+   - status (created, pending, succeeded, failed, cancelled)
+   - idempotencyKey
+   - createdAt
+
+B) State Machine
+Define allowed transitions, for example:
+- created -> pending_payment
+- pending_payment -> paid
+- paid -> confirmed
+- confirmed -> fulfilled
+- pending_payment -> cancelled
+- paid -> refund_pending -> refunded
+Explain which transitions are customer-initiated vs staff-initiated.
+
+C) Services
+Implement:
+- CheckoutService
+  - checkoutFromCart(cartId, idempotencyKey, addresses, pricingInputs)
+- OrderService
+  - getOrderForCustomer(orderId)
+  - listOrdersForCustomer()
+  - listOrdersForStaff()
+  - updateOrderStatus(orderId, nextStatus)
+- InventoryProtectionService
+  - reserveOrDeductInventory(orderItems)
+  - releaseInventory(orderId)
+- PricingService
+  - computeTotals(cartItems, shipping, tax, discounts)
+  - snapshotLineItems(cartItems)
+- OrderEventService
+  - appendEvent()
+
+D) Repositories
+- AppwriteOrderRepository
+- AppwriteOrderItemRepository
+- AppwriteOrderEventRepository
+- AppwritePaymentIntentRepository
+
+E) Functions / API Routes
+CUSTOMER:
+- POST /checkout  (creates order + order_items + payment_intent; marks cart converted)
+- GET /orders
+- GET /orders/:id
+STAFF:
+- GET /admin/orders
+- PATCH /admin/orders/:id/status
+
+F) Idempotency
+- Implement idempotencyKey required for POST /checkout
+- Store and reuse payment_intent by idempotencyKey + tenantId + userId
+- If same key is retried, return same order result safely
+
+G) Permissions Strategy
+- orders/order_items: server-only writes
+- customer reads limited to their userId + tenantId
+- staff reads limited to tenantId + membership role
+- order_events: server-only
+
+H) Testing Plan
+- checkout retry should not duplicate
+- inventory cannot go negative
+- invalid transition rejected
+- customer cannot read others' orders
+- staff cannot access other tenant orders
+
+OUTPUT FORMAT
+1) Folder tree changes
+2) Code file-by-file (FILE: ...)
+3) Schema tables + indexes
+4) Transition table for state machine
+5) Example request/response payloads

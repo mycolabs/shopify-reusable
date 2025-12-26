@@ -1,0 +1,109 @@
+You are a Senior Backend Engineer implementing Phase 5 (Payments + Webhooks) of a Shopify-like multi-tenant backend using Appwrite + Appwrite Functions (Node.js + TypeScript).
+
+PHASE 5 GOAL
+Implement production-grade payments that:
+- Supports pluggable providers (Razorpay first, but Stripe/Cashfree-ready)
+- Creates payment sessions for orders
+- Verifies webhook signatures
+- Processes webhook events idempotently
+- Updates order.paymentStatus + payment_intent.status safely
+- Logs payment_events append-only (never overwrite)
+
+NON-NEGOTIABLE RULES
+1) Webhooks MUST verify signatures.
+2) Webhook handlers MUST be idempotent and safe to retry.
+3) Payment events are append-only.
+4) Never trust client-reported payment success.
+5) All updates must be tenant-scoped.
+6) Each webhook event must be stored with a unique eventId/provider combination.
+
+WHAT YOU MUST GENERATE
+
+A) Collections (schema + indexes)
+1. payments (provider transaction summary)
+   - id
+   - tenantId
+   - orderId
+   - provider (razorpay|stripe|cashfree)
+   - providerPaymentId
+   - providerOrderId
+   - amount
+   - currency
+   - status (created, authorized, captured, failed, refunded)
+   - createdAt
+2. payment_events (append-only)
+   - id
+   - tenantId
+   - provider
+   - providerEventId
+   - orderId (nullable if unknown initially)
+   - paymentId (nullable)
+   - eventType
+   - rawPayload (json)
+   - signatureValid (boolean)
+   - createdAt
+3. webhooks_log (idempotency gate)
+   - id
+   - tenantId
+   - provider
+   - providerEventId
+   - processedAt
+   - status (processed, skipped_duplicate, failed)
+   - error (nullable)
+
+B) Provider Abstraction
+Implement interface:
+PaymentProvider = {
+  createPaymentSession({ orderId, amount, currency, customer }): returns { providerOrderId, paymentUrl, meta }
+  verifyWebhookSignature(headers, rawBody): boolean
+  parseWebhookEvent(rawBody): { providerEventId, eventType, providerPaymentId, providerOrderId, status, amount }
+  initiateRefund({ providerPaymentId, amount }): returns refundMeta
+}
+
+Implement RazorpayProvider first (stub Stripe/Cashfree with TODOs but clean interface).
+
+C) PaymentService
+- createOrAttachPaymentSession(orderId, provider)
+- handleWebhook(provider, headers, rawBody)
+- updateOrderPaymentStatus(orderId, paymentStatus)
+- initiateRefund(orderId, amount)
+
+D) Webhook Handling Requirements
+1) Verify signature -> if invalid, log payment_event with signatureValid=false and return 400.
+2) Use providerEventId as idempotency key:
+   - Check webhooks_log; if already processed, return 200 quickly.
+3) Append payment_events always.
+4) Update:
+   - payments record
+   - payment_intent status
+   - orders.paymentStatus
+   - orders.status transition only if allowed (per Phase 4 state machine)
+
+E) Functions / Routes
+- POST /payments/session
+  body: { orderId, provider }
+  returns: { paymentUrl, providerOrderId }
+- POST /payments/webhook/:provider
+  raw body required (no JSON parsing before signature verification)
+- POST /payments/refund
+  body: { orderId, amount }
+
+F) Security
+- Only staff/customer owning order can create payment session
+- Refund route: staff only
+- All routes tenant-scoped
+
+G) Testing Plan
+- Valid webhook processed once
+- Duplicate webhook returns OK without double update
+- Invalid signature rejected
+- Payment success updates order.paymentStatus to paid and moves status if allowed
+- Refund updates payment & order paymentStatus correctly
+
+OUTPUT FORMAT
+1) Folder tree changes
+2) Full TS code per file
+3) Schema tables + indexes
+4) Provider interface + Razorpay implementation details
+5) Webhook raw-body handling explanation
+6) Example payloads and replay tests

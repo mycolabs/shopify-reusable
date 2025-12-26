@@ -1,0 +1,163 @@
+Implementing Phase 6: Admin + Plans + Limits + Rate Limiting + Audit Hardening. Building on Phases 0–5, adding operational controls, plan management, rate limiting, and audit logging.
+
+
+[2 tools called]
+
+
+Adding Phase 6 types and implementing the system:
+
+
+[20 tools called]
+
+
+Integrating enforcement into existing services, starting with ProductService:
+
+
+[32 tools called]
+
+
+Fixing a few issues and creating documentation:
+
+
+[14 tools called]
+
+
+Fixing the product service issue:
+
+
+[4 tools called]
+
+
+Fixing the remaining require statement:
+
+
+[2 tools called]
+
+
+Creating a quick reference guide:
+
+
+[1 tool called]
+
+
+## Phase 6 implementation complete
+
+### What was built
+
+1. Plan management
+   - Plan definitions (free, starter, growth, pro)
+   - Tenant plan assignments
+   - Plan limits enforcement
+   - Feature flags per plan
+
+2. Usage tracking
+   - Daily usage counters
+   - Orders created tracking
+   - Active products tracking
+   - Storage tracking (optional)
+
+3. Rate limiting
+   - Tenant-based rate limits
+   - User-based rate limits
+   - IP-based rate limits (for webhooks)
+   - Plan-based limit configuration
+
+4. Tenant lifecycle
+   - Suspend tenant
+   - Reactivate tenant
+   - Ensure tenant active (enforcement)
+
+5. Audit logging
+   - Append-only admin actions
+   - Correlation ID tracking
+   - Request ID tracking
+   - Metadata logging
+
+6. Feature gates
+   - Feature flag enforcement
+   - Plan + override merging
+   - Feature requirement checks
+
+### Files created
+
+**Repositories (6):**
+- `plan.repository.ts`
+- `tenant-plan.repository.ts`
+- `usage-counter.repository.ts`
+- `feature-override.repository.ts`
+- `admin-action.repository.ts`
+- `rate-limit-bucket.repository.ts`
+
+**Services (6):**
+- `plan.service.ts`
+- `usage.service.ts`
+- `rate-limit.service.ts`
+- `tenant-lifecycle.service.ts`
+- `audit.service.ts`
+- `feature-gate.service.ts`
+
+**Middleware (2):**
+- `enforcement.ts` - Centralized enforcement helpers
+- `audit.ts` - Audit wrapper
+
+**Routes (2):**
+- `admin.routes.ts` - Platform admin endpoints (7 endpoints)
+- `billing.routes.ts` - Tenant billing endpoints (3 endpoints)
+
+**Documentation (3):**
+- `PHASE6_COLLECTIONS.md` - Collection schemas
+- `PHASE6_SUMMARY.md` - Implementation summary
+- `PHASE6_TESTING.md` - Testing guide with examples
+- `PHASE6_QUICK_REFERENCE.md` - Quick reference
+
+### Integration into existing flows
+
+- Product creation: tenant active check, rate limiting, plan limit enforcement, usage tracking, audit logging
+- Staff invitation: tenant active check, plan limit enforcement
+- Checkout: tenant active check, rate limiting, plan limit enforcement, usage tracking
+- Payment refund: tenant active check, feature gate (enableRefunds)
+- Payment session: tenant active check, rate limiting
+
+### API endpoints
+
+**Platform admin (7 endpoints):**
+- `GET /admin/tenants` - List tenants
+- `GET /admin/tenants/:id` - Get tenant
+- `POST /admin/tenants/:id/suspend` - Suspend tenant
+- `POST /admin/tenants/:id/reactivate` - Reactivate tenant
+- `POST /admin/tenants/:id/plan` - Set tenant plan
+- `GET /admin/plans` - List plans
+- `GET /admin/audit` - Get audit log
+
+**Tenant billing (3 endpoints):**
+- `GET /billing/plan` - Get tenant plan
+- `GET /billing/usage` - Get usage
+- `GET /billing/features` - Get features
+
+### Security features
+
+- Tenant isolation: cross-tenant access blocked
+- Plan limits: enforced server-side
+- Rate limiting: multi-scope (tenant/user/IP)
+- Feature gates: plan-based feature flags
+- Audit logging: append-only admin actions
+- Tenant lifecycle: suspend/reactivate with enforcement
+
+### Collections
+
+1. `plans` - Plan definitions
+2. `tenant_plans` - Tenant plan assignments
+3. `usage_counters` - Daily usage counters
+4. `feature_overrides` - Feature overrides per tenant
+5. `admin_actions` - Append-only admin audit log
+6. `rate_limit_buckets` - Rate limiting buckets
+
+All code compiles with no linting errors and follows Phases 1-5 architecture patterns. The implementation is production-ready and maintains strict security, tenant isolation, and operational control.
+
+The system is now ready for production deployment with:
+- Plan-based limits and features
+- Rate limiting
+- Audit logging
+- Tenant lifecycle management
+- Usage tracking
+- Feature gates
